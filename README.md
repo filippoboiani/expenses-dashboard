@@ -14,10 +14,10 @@ A private dashboard for the income, expenses and budget of a household of two pe
 
 You can do this without an installation.
 
-1. Download the [sheet template](https://filippoboiani.github.io/expenses-dashboard/expenses-template.xlsx).
-2. Upload it to Google Drive and open it. Select **File > Save as Google Sheets**. You can also use Excel.
+1. [Copy the Google Sheets template](https://docs.google.com/spreadsheets/d/15P62gqOIYa8KRgPvPM_SpZG-qSteVM2VCAxch6QYWPY/copy) to your Google Drive. The copy is private.
+2. For Excel, download the [.xlsx template](https://filippoboiani.github.io/expenses-dashboard/expenses-template.xlsx) instead.
 3. Fill in the tabs in the table below.
-4. Select **File > Download > Microsoft Excel (.xlsx)**.
+4. In Google Sheets, select **File > Download > Microsoft Excel (.xlsx)**.
 5. Open the [demo page](https://filippoboiani.github.io/expenses-dashboard/), select **Use my own sheet** and open the file. Add the file of the year before to compare two years.
 
 The page reads the file in your browser and keeps the data there. It sends your figures nowhere. Select **Change data > Remove my data** to delete them.
@@ -59,7 +59,7 @@ With a read-only Google key, the app updates each time you open it.
 - Amounts are in euros.
 - Keep the category names "Rent & Charges", "Groceries", "Healthcare" and "Transport". Some calculations use them.
 - "Tax credit" uses an Italian rule: 19% of healthcare costs above €129.11 per person (2025 tax year). It is an estimate, not tax advice.
-- For a new year, start a new template. Open the two files together.
+- For a new year, make a new copy of the template. Open the two files together.
 
 ## Files
 
@@ -72,7 +72,7 @@ With a read-only Google key, the app updates each time you open it.
 | `docs/browser.js`, `docs/store.js` | Storage in the browser, and the shared rules for saved data |
 | `docs/demo.js` | Invented data |
 | `server.mjs`, `google.mjs` | Local server and Google sync |
-| `scripts/template.mjs` | Writes the two .xlsx files: `npm run template` |
+| `scripts/template.mjs` | Writes the two .xlsx files: `npm run template`. After a change, update the Google Sheets template too. |
 
 Run `npm test` after a change.
 

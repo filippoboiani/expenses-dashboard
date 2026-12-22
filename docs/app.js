@@ -106,6 +106,9 @@ function noteDialog(id, title, withLabels = false) {
     h('button', { class: 'btn primary' }, 'Save'))))
 }
 
+// Google asks the visitor to make a private copy.
+const SHEET_COPY = 'https://docs.google.com/spreadsheets/d/15P62gqOIYa8KRgPvPM_SpZG-qSteVM2VCAxch6QYWPY/copy'
+
 /** Opens the sheet from a file, or explains the Google sync. */
 function dataDialog() {
   const input = h('input', { id: 'files', type: 'file', accept: '.xlsx', multiple: true })
@@ -134,7 +137,7 @@ function dataDialog() {
     h('h2', {}, 'Use your own sheet'),
     h('p', { class: 'muted' }, SERVER ? 'The app copies the figures to the data folder on this computer. Nothing goes online.' : 'The page reads the file in this browser. It sends your figures nowhere.'),
     h('ol', {},
-      h('li', {}, h('a', { href: 'expenses-template.xlsx', download: '' }, 'Download the template'), '. To edit it in Google Sheets, upload it to Google Drive, open it and select File, then Save as Google Sheets.'),
+      h('li', {}, h('a', { href: SHEET_COPY, target: '_blank', rel: 'noopener' }, 'Copy the Google Sheets template'), ' to your Google Drive. For Excel, ', h('a', { href: 'expenses-template.xlsx', download: '' }, 'download the .xlsx file'), '.'),
       h('li', {}, 'Fill in the tabs Setup, Income and Budget. Then write your expenses in the month tabs.'),
       h('li', {}, 'In Google Sheets, select File, Download, Microsoft Excel (.xlsx). Then open the file here. Add the file of the year before to compare the two years.')),
     h('label', { for: 'files' }, 'One or two .xlsx files'), input, error,
