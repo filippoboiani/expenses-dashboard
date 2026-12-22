@@ -4,7 +4,7 @@ A private dashboard for the income, expenses and budget of a household of two pe
 
 **[Try the demo](https://filippoboiani.github.io/expenses-dashboard/)** with invented data.
 
-- See where the money goes, per month, category and person.
+- See where the money goes, per month, day, category and person.
 - Compare each figure with the year before.
 - See who owes whom.
 - Plan next year: sliders, saved plans, cash flow per month and life events.

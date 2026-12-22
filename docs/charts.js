@@ -115,8 +115,9 @@ const heights = new Map()
 /**
  * series: [{ name, color, values, type: 'bar' | 'line', dash }]. All series share one axis.
  * reference: { name, value } draws a dashed horizontal line.
+ * axis: optional short texts below the axis, one per label. An empty text shows nothing.
  */
-export const chart = ({ labels, series, reference, label, height = 260 }) => fit((width, moving) => {
+export const chart = ({ labels, axis, series, reference, label, height = 260 }) => fit((width, moving) => {
   const pad = { l: 58, r: 8, t: 14, b: 26 }
   const all = [...series.flatMap((x) => x.values), reference?.value ?? 0, 0]
   const scale = ticks(Math.min(...all), Math.max(...all))
@@ -151,7 +152,7 @@ export const chart = ({ labels, series, reference, label, height = 260 }) => fit
       s('line', { x1: pad.l, x2: width - pad.r, y1: y(v), y2: y(v), stroke: v === 0 ? 'var(--axis)' : 'var(--grid)' }),
       s('text', { x: pad.l - 10, y: y(v) + 4, 'text-anchor': 'end' }, euro(v)),
     ]).flat(),
-    labels.map((t, i) => s('text', { x: mid(i), y: height - 6, 'text-anchor': 'middle' }, band < 30 ? t[0] : t)),
+    labels.map((t, i) => s('text', { x: mid(i), y: height - 6, 'text-anchor': 'middle' }, axis?.[i] ?? (band < 30 ? t[0] : t))),
     bars.flatMap((x, k) => x.values.map((v, i) => v ? grown(s('path', { d: bar(mid(i) + (k - bars.length / 2) * bw + 1, v), fill: x.color }), x, i, v) : null)),
     reference && s('line', { x1: pad.l, x2: width - pad.r, y1: y(reference.value), y2: y(reference.value), stroke: 'var(--ink2)', 'stroke-width': 1.5, 'stroke-dasharray': '6 4' }),
     series.filter((x) => x.type === 'line').map((x) => {

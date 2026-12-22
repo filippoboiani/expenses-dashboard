@@ -13,7 +13,7 @@ const $ = (id) => document.getElementById(id)
 const state = {
   model: null, previous: null, notes: {}, planning: emptyPlanning(), cash: { year: null, plan: null }, canSync: false, demo: false, hosted: false, complete: [],
   from: 1, to: 12, person: 'all',
-  category: 'Healthcare',
+  category: '', // Empty: the Categories page shows all expenses.
   tx: { search: '', day: '', category: '', payer: '', label: '', sort: 'date', dir: 1 },
   busy: false, message: '',
 }
@@ -384,12 +384,18 @@ function categoriesView() {
   const { model } = state
   const s = A.summary(model, view())
   const cats = A.categories(model, view()).filter((c) => c.total)
-  const picked = cats.find((c) => c.name === state.category) ?? cats[0]
-  if (!picked) return h('p', { class: 'empty' }, 'No expenses in this period.')
+  if (!cats.length) return h('p', { class: 'empty' }, 'No expenses in this period.')
   const months = A.monthly(model, view())
   const old = lastCategories()
   const p = lastYear()
-  const oldPicked = old.get(picked.name)
+  const picked = cats.find((c) => c.name === state.category)
+  const shown = picked ?? {
+    name: 'All expenses', total: s.expense, average: s.average, median: s.median, byMonth: months.map((m) => m.expense),
+    yearly: (s.budget / months.length) * 12, count: sum(cats, (c) => c.count),
+  }
+  const oldByMonth = picked ? old.get(picked.name)?.byMonth : p.months?.map((m) => m.expense)
+  // Select the same category again to go back to all expenses.
+  const toggle = (name) => { state.category = picked?.name === name ? '' : name; render('change') }
   const cell = (c, v, i) => {
     const max = Math.max(...c.byMonth)
     return h('td', { class: 'cell' }, h('button', {
@@ -398,27 +404,34 @@ function categoriesView() {
       onclick: () => { state.from = state.to = state.from + i; showTransactions({ category: c.name }) },
     }, v ? euro(v) : '–', trend(v, state.previous ? old.get(c.name)?.byMonth[i] ?? 0 : undefined, 'down', true)))
   }
-  const top = model.transactions.filter((t) => t.category === picked.name && t.month >= state.from && t.month <= state.to)
+  const top = model.transactions.filter((t) => (!picked || t.category === picked.name) && t.month >= state.from && t.month <= state.to)
     .sort((a, b) => A.valueOf(b, state.person) - A.valueOf(a, state.person)).slice(0, 6)
-  const series = [oldPicked && { name: `${picked.name} ${state.previous.year}`, color: 'var(--previous)', values: oldPicked.byMonth },
-    { name: `${picked.name} ${model.year}`, color: 'var(--expense)', values: picked.byMonth }].filter(Boolean)
+  const series = [oldByMonth && { name: `${shown.name} ${state.previous.year}`, color: 'var(--previous)', values: oldByMonth },
+    { name: `${shown.name} ${model.year}`, color: 'var(--expense)', values: shown.byMonth }].filter(Boolean)
+  const perMonth = () => card(`${shown.name} per month`, `Average ${euro(shown.average)}, median ${euro(shown.median)}.${shown.yearly ? ` Dashed line: monthly budget ${euro(shown.yearly / 12)}.` : ''}`,
+    series.length > 1 && legend(series),
+    chart({ label: `${shown.name} per month`, labels: labelsOf(months), series, reference: shown.yearly ? { name: 'Monthly budget', value: shown.yearly / 12 } : undefined }))
+  const perDay = () => {
+    const { values, hidden } = A.byDay(model, { month: state.from, person: state.person, category: picked?.name })
+    const title = `${shown.name} per day, ${period()} ${model.year}`
+    return card(title, `${euro(shown.total)} in total. Expenses on ${values.filter(Boolean).length} of ${values.length} days.${hidden ? ` ${hidden} expense(s) have no date in this month and are not shown.` : ''}`,
+      chart({ label: title, labels: values.map((_, i) => `${i + 1} ${period()}`), axis: values.map((_, i) => (i === 0 || (i + 1) % 5 === 0 ? i + 1 : '')), series: [{ name: shown.name, color: 'var(--expense)', values }] }))
+  }
   return [
     h('div', { class: 'grid2' },
-      card('All categories', `${euro(s.expense)} in ${period()}. Select one to see its months.`,
-        h('ul', { class: 'rank' }, cats.map((c, i) => h('li', {}, h('button', { id: `rank-${i}`, 'aria-pressed': String(c === picked), onclick: () => { state.category = c.name; render('change') } },
+      card('All categories', `${euro(s.expense)} in ${period()}. Select one to see its ${state.from === state.to ? 'days' : 'months'}. Select it again to see all expenses.`,
+        h('ul', { class: 'rank' }, cats.map((c, i) => h('li', {}, h('button', { id: `rank-${i}`, 'aria-pressed': String(c === picked), onclick: () => toggle(c.name) },
           h('span', {}, c.name), h('b', {}, euro(c.total)), trend(c.total, before(old, c.name), 'down', true) ?? h('span'), h('i', { style: `--v:${(100 * Math.max(0, c.total)) / cats[0].total}` })))))),
       h('div', {},
-        card(`${picked.name} per month`, `Average ${euro(picked.average)}, median ${euro(picked.median)}.${picked.yearly ? ` Dashed line: monthly budget ${euro(picked.yearly / 12)}.` : ''}`,
-          series.length > 1 && legend(series),
-          chart({ label: `${picked.name} per month`, labels: labelsOf(months), series, reference: picked.yearly ? { name: 'Monthly budget', value: picked.yearly / 12 } : undefined })),
-        card(`Largest ${picked.name} expenses`, `${picked.count} expense(s), ${euro(picked.total)} in total.`,
+        state.from === state.to ? perDay() : perMonth(),
+        card(picked ? `Largest ${picked.name} expenses` : 'Largest expenses', `${shown.count} expense(s), ${euro(shown.total)} in total.`,
           table(['Date', 'Expense', '#Amount'], top.map((t) => h('tr', {}, h('td', { style: 'white-space:nowrap' }, t.date ?? MONTHS[t.month - 1]), h('td', {}, t.name), num(cents(A.valueOf(t, state.person)))))),
-          h('p', {}, h('button', { class: 'link', onclick: () => showTransactions({ category: picked.name }) }, `Show all ${picked.count}`))))),
+          h('p', {}, h('button', { class: 'link', onclick: () => showTransactions({ category: picked?.name ?? '' }) }, `Show all ${shown.count}`))))),
     card('Categories by month', 'A stronger colour is a more expensive month within its category. Select a category for its chart, or a cell for its expenses.' + versus(),
       h('div', { class: 'scroll heat' }, h('table', {},
         h('thead', {}, h('tr', {}, h('th', {}, 'Category'), labelsOf(months).map((m) => h('th', { class: 'num' }, m)), ['Total', 'Average', 'Median'].map((x) => h('th', { class: 'num' }, x)))),
         h('tbody', {}, cats.map((c) => h('tr', { class: c === picked ? 'selected' : '' },
-          h('th', { scope: 'row' }, h('button', { class: 'link', 'aria-pressed': String(c === picked), onclick: () => { state.category = c.name; render('change'); scrollTo({ top: 0, behavior: 'smooth' }) } }, c.name)),
+          h('th', { scope: 'row' }, h('button', { class: 'link', 'aria-pressed': String(c === picked), onclick: () => { toggle(c.name); scrollTo({ top: 0, behavior: 'smooth' }) } }, c.name)),
           c.byMonth.map((v, i) => cell(c, v, i)), num(euro(c.total), '', trend(c.total, before(old, c.name), 'down', true)), num(euro(c.average), '', trend(c.average, state.previous ? old.get(c.name)?.average ?? 0 : undefined, 'down', true)), num(euro(c.median), '', trend(c.median, state.previous ? old.get(c.name)?.median ?? 0 : undefined, 'down', true))))),
         h('tfoot', {}, h('tr', {}, h('td', {}, 'Total'), months.map((m, i) => num(euro(m.expense), '', trend(m.expense, p.months?.[i].expense, 'down', true))), num(euro(s.expense), '', trend(s.expense, p.expense, 'down', true)), num(euro(s.average), '', trend(s.average, p.average, 'down', true)), num(euro(s.median), '', trend(s.median, p.median, 'down', true))))))),
   ]

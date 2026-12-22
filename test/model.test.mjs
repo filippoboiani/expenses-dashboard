@@ -76,6 +76,14 @@ test('summary and settlement', () => {
   near(A.settlement(model, 1).at(-1).balance, 45.6)
 })
 
+test('byDay spreads one month over its days', () => {
+  const all = A.byDay(model, { month: 1, person: 'all' })
+  assert.deepEqual([all.values.length, all.values[0], all.values[4], all.hidden], [31, 14, 100, 0])
+  assert.deepEqual(A.byDay(model, { month: 1, person: 'all', category: 'Groceries' }).values.filter(Boolean), [100])
+  const undated = { ...model, transactions: model.transactions.map((t) => ({ ...t, date: null })) }
+  assert.equal(A.byDay(undated, { month: 2, person: 'personA' }).hidden, 1)
+})
+
 test('recurring, duplicates and reconciliation', () => {
   assert.deepEqual(A.recurring(model).map((r) => r.name), ['Streaming'])
   assert.deepEqual(A.checks(model).map((c) => c.kind), ['duplicate'])

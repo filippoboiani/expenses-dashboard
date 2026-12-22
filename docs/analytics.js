@@ -400,6 +400,19 @@ export function daily(model, { from, to, person }) {
   return new Map([...groupBy(dated, (t) => t.date)].map(([date, list]) => [date, { total: sum(list, (t) => valueOf(t, person)), count: list.length }]))
 }
 
+/** Totals for each day of one month. `category` is optional. `hidden` counts expenses without a date in this month. */
+export function byDay(model, { month, person, category }) {
+  const values = Array(new Date(Date.UTC(model.year, month, 0)).getUTCDate()).fill(0)
+  const prefix = `${model.year}-${String(month).padStart(2, '0')}-`
+  let hidden = 0
+  for (const t of model.transactions) {
+    if (t.month !== month || (category && t.category !== category) || !valueOf(t, person)) continue
+    if (t.date?.startsWith(prefix)) values[Number(t.date.slice(8)) - 1] += valueOf(t, person)
+    else hidden++
+  }
+  return { values, hidden }
+}
+
 /** The label of an expense that will probably not return. The plan for next year leaves these expenses out. */
 export const EXCEPTIONAL = 'exceptional'
 export const isExceptional = (note) => Boolean(note?.labels.some((l) => l.toLowerCase() === EXCEPTIONAL))
