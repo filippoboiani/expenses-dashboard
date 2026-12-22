@@ -13,7 +13,7 @@ export function planner(state, ui) {
   const { card, kpi, num, table, seg, finding } = ui
   const plan = () => state.planning
   const save = (change) => ui.save({ ...plan(), ...change })
-  const data = () => A.playground(state.model, state.previous, state.complete, plan().contracts)
+  const data = () => A.playground(A.repeatable(state.model, state.notes), state.previous, state.complete, plan().contracts)
 
   /** An amount field that saves when it changes. An empty field gives null. */
   function amount(id, label, value, write) {
@@ -114,7 +114,8 @@ export function planner(state, ui) {
     const balances = plan().balances
     const opening = balances[year] ?? null
     const events = plan().events.filter((e) => e.year === year)
-    const input = { model, previous, complete, plan: chosen, opening: opening ?? 0 }
+    // Exceptional expenses must not set the timing of next year's costs.
+    const input = { model: next ? A.repeatable(model, state.notes) : model, previous, complete, plan: chosen, opening: opening ?? 0 }
     const flow = D.cashFlow({ ...input, events })
     const without = D.cashFlow({ ...input, events: [] })
     const labels = MONTHS

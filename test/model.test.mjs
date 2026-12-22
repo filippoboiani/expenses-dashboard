@@ -135,6 +135,16 @@ test('planning separates new costs and explains the savings gap', () => {
   assert.equal(A.planning(model, null, [], 'all'), null)
 })
 
+test('exceptional expenses do not count in the plan for next year', () => {
+  const market = model.transactions.find((t) => t.name === 'Market')
+  const notes = { [market.id]: { labels: ['Exceptional'] }, other: { labels: ['reimbursable'] } }
+  const rest = A.repeatable(model, notes)
+  // 228 in two months, minus 100 for Market.
+  assert.equal(A.planning(rest, null, [1, 2], 'all').pace, 768)
+  assert.equal(A.playground(rest, null, [1, 2]).items.find((i) => i.id === 'Groceries').pace, 0)
+  assert.equal(model.transactions.length, 6)
+})
+
 test('playground starts from the plan and fits open costs to a goal', () => {
   const nextBudget = {
     year: 2027, totals: { income: 72000 },

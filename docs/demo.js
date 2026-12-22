@@ -120,5 +120,5 @@ export function demoData() {
     contracts: { [key('Gym')]: { end: '2027-06' }, [key('Internet')]: { review: '2027-01-15' } },
     tax: { dentist: true },
   }
-  return { raw: now, previous, planning, annotations: { [dentist.id]: { note: 'The insurance pays back 50%.', labels: ['reimbursable', 'one-off'], dismissed: false } } }
+  return { raw: now, previous, planning, annotations: { [dentist.id]: { note: 'The insurance pays back 50%.', labels: ['reimbursable', 'exceptional'], dismissed: false } } }
 }

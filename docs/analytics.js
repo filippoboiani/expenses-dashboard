@@ -400,6 +400,12 @@ export function daily(model, { from, to, person }) {
   return new Map([...groupBy(dated, (t) => t.date)].map(([date, list]) => [date, { total: sum(list, (t) => valueOf(t, person)), count: list.length }]))
 }
 
+/** The label of an expense that will probably not return. The plan for next year leaves these expenses out. */
+export const EXCEPTIONAL = 'exceptional'
+export const isExceptional = (note) => Boolean(note?.labels.some((l) => l.toLowerCase() === EXCEPTIONAL))
+/** The model without exceptional expenses. Use it for next year only. The figures of this year keep every expense. */
+export const repeatable = (model, notes) => ({ ...model, transactions: model.transactions.filter((t) => !isExceptional(notes[t.id])) })
+
 /** A payment of this size outside the fixed costs is a one-off, unless it returns each month. */
 const ONE_OFF = 300
 
@@ -484,7 +490,7 @@ export function planning(model, previous, complete, person, contracts = {}) {
     const cost = sum(large, (t) => valueOf(t, person))
     const top = [...groupBy(large, (t) => t.name)].map(([name, rows]) => ({ name, value: sum(rows, (t) => valueOf(t, person)) })).sort((a, b) => b.value - a.value).slice(0, 3)
     add('reserve', 'info', `${large.length} large one-off payments cost ${euro(cost)}`,
-      `The largest are ${list(top, (t) => `${t.name} ${euro(t.value)}`)}. Some will not return, but others will take their place. A reserve of ${euro(cost / complete.length)} per month pays for a year like this one.`)
+      `The largest are ${list(top, (t) => `${t.name} ${euro(t.value)}`)}. Mark the payments that will not return as exceptional, and the plan leaves them out. For the others, a reserve of ${euro(cost / complete.length)} per month pays for a year like this one.`, 'transactions')
   }
 
   const incomes = model.income.map((r) => ({ month: r.month, value: incomeOf(r, person) }))

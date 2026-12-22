@@ -8,6 +8,7 @@ A private dashboard for the income, expenses and budget of a household of two pe
 - Compare each figure with the year before.
 - See who owes whom.
 - Plan next year: sliders, saved plans, cash flow per month and life events.
+- Mark exceptional expenses, so they do not change the plan for next year.
 - Find duplicates, wrong categories and price increases.
 
 ## Use it with your own data
@@ -55,6 +56,7 @@ With a read-only Google key, the app updates each time you open it.
 - The app never writes to the sheet. The Google token can only read.
 - The local server listens on 127.0.0.1 only.
 - A month counts in the averages when it has ended and has expenses after day 1.
+- An expense with the label "exceptional" will probably not return. The plan for next year leaves it out. The figures of this year keep it.
 - Totals follow the month tab, not the date.
 - Amounts are in euros.
 - Keep the category names "Rent & Charges", "Groceries", "Healthcare" and "Transport". Some calculations use them.

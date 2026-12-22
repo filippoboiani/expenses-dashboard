@@ -62,6 +62,23 @@ async function saveNote(id, change) {
   render()
 }
 
+/** Adds or removes the label "exceptional" on each expense. Other labels and the note stay. */
+async function markExceptional(list, on) {
+  try {
+    for (const { id } of list) {
+      const note = noteOf(id)
+      if (A.isExceptional(note) === on) continue
+      const labels = on ? [...note.labels, A.EXCEPTIONAL] : note.labels.filter((l) => !A.isExceptional({ labels: [l] }))
+      state.notes = await api('/api/annotations', { id, ...note, labels })
+    }
+    render()
+  } catch (error) { alertError(error) }
+}
+const exceptionalButton = (t) => {
+  const on = A.isExceptional(noteOf(t.id))
+  return h('button', { id: `exceptional-${t.id}`, class: 'link', 'aria-label': `${on ? 'Remove the exceptional mark' : 'Mark as exceptional'}: ${t.name}, ${cents(t.amount)}`, onclick: () => markExceptional([t], !on) }, on ? 'Not exceptional' : 'Mark as exceptional')
+}
+
 /** Shows the change at once, then saves it. A failed save says so. */
 function savePlanning(planning) {
   state.planning = planning
@@ -81,7 +98,7 @@ function noteDialog(id, title, withLabels = false) {
   const known = [...new Set(Object.values(state.notes).flatMap((n) => n.labels))].sort()
   const note = h('textarea', { id: 'note', rows: 4, maxlength: 4000 })
   note.value = current.note
-  const labels = h('input', { id: 'labels', placeholder: 'For example: reimbursable, one-off' })
+  const labels = h('input', { id: 'labels', placeholder: 'For example: reimbursable, exceptional' })
   labels.value = current.labels.join(', ')
   const error = h('p', { class: 'error', role: 'alert' })
   openDialog(h('form', {
@@ -436,18 +453,21 @@ function transactions() {
     }
     const list = inPeriod.filter(matches).sort((a, b) => (key(a) < key(b) ? -1 : key(a) > key(b) ? 1 : 0) * tx.dir)
     const total = sum(list, (t) => A.valueOf(t, state.person))
+    const allMarked = list.every((t) => A.isExceptional(noteOf(t.id)))
     // Last year has no labels and few payers, so these two filters cannot be compared.
     const old = state.previous && !tx.payer && !tx.label && !tx.day
       ? sum(state.previous.transactions.filter((t) => t.month >= state.from && t.month <= state.to && matches(t)), (t) => A.valueOf(t, state.person)) : undefined
     body.replaceChildren(card(`${list.length} expense(s), ${cents(total)}`,
       `${tx.day ? `Only ${tx.day}` : period()}. ${state.person === 'all' ? 'Full amounts.' : `Amounts are the share of ${PEOPLE[state.person]}.`} Average ${cents(list.length ? total / list.length : 0)}.`,
       h('p', {}, trend(total, old, 'down'), tx.day && h('button', { class: 'link', onclick: () => { tx.day = ''; draw() } }, 'Show all days')),
+      // Only for a search, so one click cannot mark the full year.
+      q && list.length > 0 && h('p', {}, h('button', { id: 'exceptional-all', class: 'btn', onclick: () => markExceptional(list, !allMarked) }, allMarked ? `Remove the exceptional mark from all ${list.length}` : `Mark all ${list.length} as exceptional`)),
       list.length ? h('div', { class: 'scroll' }, h('table', {},
         h('thead', {}, h('tr', {}, head('date', 'Date'), head('name', 'Expense'), head('category', 'Category'), head('paidBy', 'Paid by'), head('paidFor', 'Paid for'), head('amount', 'Amount', 'num'), h('th', {}, 'Labels and note'))),
         h('tbody', {}, list.map((t) => h('tr', {},
           h('td', { style: 'white-space:nowrap' }, t.date ?? h('span', { class: 'muted' }, `${MONTHS[t.month - 1]}, no date`)), h('td', {}, t.name), h('td', {}, t.category), h('td', {}, t.paidBy), h('td', {}, t.paidFor),
           num(cents(A.valueOf(t, state.person))),
-          h('td', {}, noteOf(t.id).labels.map((l) => h('span', { class: 'tag' }, l)), noteText(t.id), noteButton(t.id, `${t.name}, ${cents(t.amount)}`, true))))))) : h('p', { class: 'empty' }, 'No expense matches these filters.')))
+          h('td', {}, noteOf(t.id).labels.map((l) => h('span', { class: 'tag' }, l)), noteText(t.id), noteButton(t.id, `${t.name}, ${cents(t.amount)}`, true), ' ', exceptionalButton(t))))))) : h('p', { class: 'empty' }, 'No expense matches these filters.')))
   }
   draw()
   const days = A.daily(model, view())
@@ -505,10 +525,15 @@ function settlementView() {
 
 function plan() {
   const { model, previous, complete, person } = state
-  const result = A.planning(model, previous, complete, person, state.planning.contracts)
+  const result = A.planning(A.repeatable(model, state.notes), previous, complete, person, state.planning.contracts)
   if (!result) return h('p', { class: 'empty' }, 'The budget tab has no plan for next year yet.')
   const { cats, pace, budget, newCosts, incomeNow, incomePlan, planned, unchanged, steps, findings } = result
   const next = model.nextBudget
+  const [first, last] = [complete[0], complete.at(-1)]
+  const exceptional = model.transactions.filter((t) => A.isExceptional(noteOf(t.id)) && A.valueOf(t, person)).sort((a, b) => A.valueOf(b, person) - A.valueOf(a, person))
+  // The pace turns the complete months into a full year, so each expense in them counts for more than its amount.
+  const lower = sum(exceptional.filter((t) => t.month >= first && t.month <= last), (t) => A.valueOf(t, person)) * 12 / (last - first + 1)
+  const findExpenses = () => { Object.assign(state, { from: first, to: last }); showTransactions({ sort: 'amount', dir: -1 }) }
   const gapPercent = (a, b) => { const c = A.change(a, b); return c === null ? '–' : `${c > 0 ? '+' : ''}${percent(c)}` }
   const share = A.SHARE[person]
   const budgetNow = sum(model.budget.lines, (l) => l.yearly) * share
@@ -530,9 +555,14 @@ function plan() {
     card(`What to decide before ${next.year}`, 'Problems come first. Add a note to record a decision.',
       h('div', { class: 'findings' }, findings.map((x) => finding({ ...x, id: `insight:plan-${x.id}` },
         h('p', {}, x.link && h('a', { class: 'link', href: `#${x.link}` }, 'Open details'), noteButton(`insight:plan-${x.id}`, x.title)))))),
+    card('Exceptional expenses', `Expenses that will probably not return. ${exceptional.length ? `Without them, the ${model.year} pace is ${euro(lower)} per year lower.` : 'Mark them, and the pace leaves them out.'} The figures of ${model.year} do not change.`,
+      exceptional.length > 0 && table(['Date', 'Expense', 'Category', '#Amount', 'Mark'], exceptional.map((t) => h('tr', {},
+        h('td', { style: 'white-space:nowrap' }, t.date ?? MONTHS[t.month - 1]), h('td', {}, t.name), h('td', {}, t.category), num(cents(A.valueOf(t, person))), h('td', {}, exceptionalButton(t)))),
+      h('tr', {}, h('td', {}, 'Total'), h('td'), h('td'), num(cents(sum(exceptional, (t) => A.valueOf(t, person)))), h('td'))),
+      h('p', {}, h('button', { class: 'btn', onclick: findExpenses }, 'Find expenses to mark'))),
     card('Where the plan needs a change', `The number on the right is the ${next.year} budget minus the ${model.year} pace. A negative number means that you must spend less.`, legend(planPair),
       dumbbell({ label: `${model.year} pace and ${next.year} budget per category`, pair: planPair, rows: cats.filter((c) => c.name !== 'Unassigned').map((c) => ({ name: c.name, a: c.pace, b: c.next })), onpick: openCategory })),
-    card(`${next.year} budget against ${previous ? 'two years of spending' : `${model.year} pace`}`, `Pace: average of the complete months (${MONTHS[complete[0] - 1]}–${MONTHS[complete.at(-1) - 1]}) × 12, one-off costs included.${previous ? ` ${previous.year} is the full year.` : ''} "Recurring" is the yearly cost of the active recurring payments.`,
+    card(`${next.year} budget against ${previous ? 'two years of spending' : `${model.year} pace`}`, `Pace: average of the complete months (${MONTHS[complete[0] - 1]}–${MONTHS[complete.at(-1) - 1]}) × 12, without exceptional expenses.${previous ? ` ${previous.year} is the full year.` : ''} "Recurring" is the yearly cost of the active recurring payments.`,
       table(['Category', previous && `#${previous.year}`, `#${model.year} pace`, '#Recurring', `#${next.year} budget`, '#Gap', '#Gap %', 'Reading'].filter(Boolean), cats.map((c) => h('tr', {},
         h('td', {}, c.name === 'Unassigned' ? 'New costs' : h('button', { class: 'link', onclick: () => openCategory(c.name) }, c.name)),
         previous && num(c.before ? euro(c.before) : '–'), num(euro(c.pace)), num(c.committed ? euro(c.committed) : '–', c.committed > c.next ? 'over' : ''), num(euro(c.next)),
@@ -543,7 +573,7 @@ function plan() {
 
 function playgroundPage() {
   const { model, previous, complete } = state
-  const data = A.playground(model, previous, complete, state.planning.contracts)
+  const data = A.playground(A.repeatable(model, state.notes), previous, complete, state.planning.contracts)
   return data ? [playgroundView(data, model.nextBudget.year, Boolean(previous), seg), ...decide.plans()] : h('p', { class: 'empty' }, 'The budget tab has no plan for next year yet.')
 }
 
