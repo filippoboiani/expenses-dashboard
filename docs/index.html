@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Household finances</title>
+  <meta name="description" content="A private dashboard for the income, expenses and budget of a household. Try it with invented data.">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; form-action 'none'">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%232348c7'/><g fill='%23fff'><rect x='6' y='17' width='5' height='9' rx='1.5'/><rect x='13.5' y='12' width='5' height='14' rx='1.5'/></g><rect x='21' y='6' width='5' height='20' rx='1.5' fill='%23ff8a5c'/></svg>">
+  <link rel="stylesheet" href="styles.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <div class="app">
+    <aside class="side">
+      <div class="brand">Household finances<span id="year"></span></div>
+      <nav id="nav" aria-label="Views"></nav>
+    </aside>
+    <main id="main"><p class="empty">Loading…</p><noscript>This dashboard needs JavaScript.</noscript></main>
+  </div>
+  <dialog id="dialog"></dialog>
+</body>
+</html>

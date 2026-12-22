@@ -1,0 +1,14 @@
+{
+  "name": "expenses-dashboard",
+  "version": "1.0.0",
+  "description": "A private dashboard for the income, expenses and budget of a household. No dependencies.",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22.9" },
+  "scripts": {
+    "start": "node --env-file-if-exists=.env server.mjs",
+    "template": "node scripts/template.mjs",
+    "test": "node --test"
+  }
+}

@@ -1,0 +1,8 @@
+# Financial data and credentials stay local.
+data/
+.env
+*service-account*.json
+*.xlsx
+!docs/expenses-template.xlsx
+!docs/example-2026.xlsx
+.DS_Store
