@@ -139,6 +139,7 @@ function dataDialog() {
       h('li', {}, 'In Google Sheets, select File, Download, Microsoft Excel (.xlsx). Then open the file here. Add the file of the year before to compare the two years.')),
     h('label', { for: 'files' }, 'One or two .xlsx files'), input, error,
     SERVER && !state.canSync && h('details', { class: 'more' }, h('summary', {}, 'Sync with Google Sheets automatically'), h('p', {}, 'Without a file, the app can read the sheet with a read-only Google key. The README has the steps.')),
+    !SERVER && h('p', { class: 'muted' }, 'To run it on your own computer, ', h('a', { href: 'https://github.com/filippoboiani/expenses-dashboard' }, 'get the code on GitHub'), '.'),
     h('div', { class: 'actions' },
       !SERVER && !state.demo && h('button', { class: 'btn', onclick: reset }, 'Remove my data'),
       h('button', { class: 'btn', onclick: () => $('dialog').close() }, 'Close'),
